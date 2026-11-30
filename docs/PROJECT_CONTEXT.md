@@ -101,6 +101,7 @@ scripts/           # DB バックアップ・復元
 |---|---|---|
 | [001](decisions/001-mongodb-pour-historique.md) | 閲覧履歴を MongoDB に保存する | 置き換え済み（→ 002） |
 | [002](decisions/002-activitylog-pour-historique.md) | 閲覧履歴をアクティビティ履歴（ActivityLog）に置き換える（2段階） | 採用 |
+| [003](decisions/003-dependabot-regroupement.md) | Dependabot の小さな更新（minor・patch）を毎週1つのプルリクエストにまとめる | 採用 |
 
 ## 8. DWWM 版からの変更
 

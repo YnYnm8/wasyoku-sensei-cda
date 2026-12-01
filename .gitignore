@@ -4,3 +4,4 @@
 /vendor/
 /backups/
 /assets/vendor/
+/.phpunit.cache/

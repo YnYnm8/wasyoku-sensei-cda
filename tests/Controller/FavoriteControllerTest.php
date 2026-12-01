@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Entity\Favorite;
+use App\Entity\Recipe;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+
+class FavoriteControllerTest extends WebTestCase
+{
+    // Case 6: a visitor who is not logged in cannot see the favorites page
+    public function testAnonymousUserIsRedirectedToLogin(): void
+    {
+        // Arrange(準備): ブラウザの代わりになるクライアントを作る（ログインしていない状態）
+        $client = static::createClient();
+
+        // Act(実行): ログインせずに、お気に入りのページを開く
+        $client->request('GET', '/favorite');
+
+        // Assert(検証): ログインページに移動するはず
+        $this->assertResponseRedirects('/login');
+    }
+    // Case 1: a logged-in user adds a recipe to favorites for 1 person
+    public function testUserCanAddRecipeToFavoritesForOnePerson(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        // fixtures のユーザー（john）と、最初のレシピを使う
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // 前回のテストで登録したお気に入りが残っていたら、消してから始める
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        // john でログインした状態にする
+        $client->loginUser($user);
+
+        // ② Act(実行): レシピのページを開いて、「Ajouter aux favoris」を押す
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        // レシピの一覧に移動するはず
+        $this->assertResponseRedirects('/recipe');
+
+        // データベースに、人数 1 で保存されているはず
+        $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        $this->assertNotNull($favorite);
+        $this->assertSame(1, $favorite->getPerson());
+    }
+    // Case 2: a logged-in user adds a recipe to favorites for 3 people
+    public function testUserCanAddRecipeToFavoritesForThreePeople(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        // ② Act(実行)
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $form['person_count'] = 3;   // ★1 ＋ボタンを2回押した代わりに、人数の欄に 3 を入れる
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        $this->assertResponseRedirects('/recipe');
+
+        $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        $this->assertNotNull($favorite);
+        $this->assertSame(3, $favorite->getPerson());   // ★2 期待する人数を 3 にする
+    }
+
+    // Case 3: a logged-in user removes a recipe from favorites
+    public function testUserCanRemoveRecipeFromFavorites(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // まだお気に入りでなければ、作っておく（「お気に入りに入っている」状態から始める）
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if (!$existing) {
+            $favorite = new Favorite();
+            $favorite->setUser($user);
+            $favorite->setRecipe($recipe);
+            $favorite->setPerson(1);
+            $entityManager->persist($favorite);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        // ② Act(実行): レシピのページを開いて、♥ ボタンを押す（アプリに消してもらう）
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('♥')->form();
+        $client->submit($form);
+
+
+        // ③ Assert(検証)
+        $this->assertResponseRedirects('/recipe');
+
+        // データベースから、お気に入りがなくなっているはず
+        $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        $this->assertNull($favorite);
+    }
+public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void   
+ {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        // fixtures のユーザー（john）と、最初のレシピを使う
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // 前回のテストで登録したお気に入りが残っていたら、消してから始める
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        // john でログインした状態にする
+        $client->loginUser($user);
+
+               // ② Act(実行): 同じフォームを2回送る（古いタブで、もう一度ボタンを押したのと同じ）
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $client->submit($form);
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        // 2回目のあとも、レシピの一覧に移動するはず
+        $this->assertResponseRedirects('/recipe');
+
+        // お気に入りは1件だけのはず（2件に増えていない）
+        $count = $entityManager->getRepository(Favorite::class)->count(['user' => $user, 'recipe' => $recipe]);
+        $this->assertSame(1, $count);
+
+         // ③ Assert(検証)
+        // 2回目のあとも、レシピの一覧に移動するはず
+        $this->assertResponseRedirects('/recipe');
+
+        // お気に入りは1件だけのはず（2件に増えていない）
+        $count = $entityManager->getRepository(Favorite::class)->count(['user' => $user, 'recipe' => $recipe]);
+        $this->assertSame(1, $count);
+    }
+public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        // ② Act(実行)
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $form['_token'] = 'invalid-token';   // 正しくない CSRF トークンに書き換える（外部からの不正なリクエストのかわり）       
+        $client->submit($form); 
+        // ③ Assert(検証)
+        $this->assertResponseRedirects('/recipe');
+
+        $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        $this->assertNull($favorite);
+         
+    }
+     
+}

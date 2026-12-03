@@ -26,6 +26,14 @@ class FavoriteService
      */
     public function add(User $user, Recipe $recipe, int $personCount): bool
     {
+        // 人数のルールを確かめる（1〜10 人）。外れていれば、何も保存せずに例外を出す
+        if ($personCount < Favorite::MIN_PERSONS || $personCount > Favorite::MAX_PERSONS) {
+            throw new \InvalidArgumentException(sprintf(
+                'Le nombre de personnes doit être compris entre %d et %d.',
+                Favorite::MIN_PERSONS,
+                Favorite::MAX_PERSONS
+            ));
+        }
         // すでにお気に入りなら、何もしない（二重登録を防ぐ）
         $existing = $this->favoriteRepository->findOneBy(['user' => $user, 'recipe' => $recipe]);
         if ($existing) {

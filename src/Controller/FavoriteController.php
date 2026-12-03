@@ -49,7 +49,14 @@ final class FavoriteController extends AbstractController
         $personCount = $request->request->getInt('person_count', 1);
 
         // 2. お気に入りのルールは Service に任せる
-        $created = $favoriteService->add($user, $recipe, $personCount);
+        try {
+            $created = $favoriteService->add($user, $recipe, $personCount);
+        } catch (\InvalidArgumentException $exception) {
+            // ルールに合わなかった（人数が 1〜10 の外）→ メッセージを出して、レシピのページに戻す
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('app_recipe_show', ['id' => $recipe->getId()]);
+        }
 
         // 3. 新しく作ったときだけ、ポップアップの情報を用意する（画面の仕事）
         if ($created) {

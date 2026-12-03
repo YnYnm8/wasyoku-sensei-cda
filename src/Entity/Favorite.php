@@ -9,6 +9,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: FavoriteRepository::class)]
 class Favorite
 {
+    // Business rule: number of people for a favorite (1 to 10)
+    public const MIN_PERSONS = 1;
+    public const MAX_PERSONS = 10;
+    
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

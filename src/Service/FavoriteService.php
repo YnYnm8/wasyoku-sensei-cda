@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Favorite;
+use App\Entity\Recipe;
+use App\Entity\User;
+use App\Repository\FavoriteRepository;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Business logic for favorites: add or remove a recipe for a user.
+ */
+class FavoriteService
+{
+    // DI: Symfony が、この2つを自動で渡してくれる
+    public function __construct(
+        private readonly FavoriteRepository $favoriteRepository,   // 読む（探す）
+        private readonly EntityManagerInterface $entityManager,    // 書く（保存・削除）
+    ) {
+    }
+
+    /**
+     * Adds a recipe to the user's favorites.
+     * Returns true if the favorite was created, false if it already existed.
+     */
+    public function add(User $user, Recipe $recipe, int $personCount): bool
+    {
+        // すでにお気に入りなら、何もしない（二重登録を防ぐ）
+        $existing = $this->favoriteRepository->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            return false;
+        }
+
+        $favorite = new Favorite();
+        $favorite->setUser($user);
+        $favorite->setRecipe($recipe);
+        $favorite->setPerson($personCount);
+
+        $this->entityManager->persist($favorite);
+        $this->entityManager->flush();
+
+        return true;
+    }
+
+    /**
+     * Removes a recipe from the user's favorites.
+     * Returns true if the favorite was removed, false if it did not exist.
+     */
+    public function remove(User $user, Recipe $recipe): bool
+    {
+        // お気に入りに入っていなければ、何もしない
+        $existing = $this->favoriteRepository->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if (!$existing) {
+            return false;
+        }
+
+        $this->entityManager->remove($existing);
+        $this->entityManager->flush();
+
+        return true;
+    }
+}

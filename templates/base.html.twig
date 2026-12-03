@@ -28,9 +28,16 @@
 				</nav>
 			</header>
 		{% endblock %}
+	
 		<main class="flex-1 flex flex-col">
+			{% for message in app.flashes('error') %}
+				<div role="alert" class="m-4 p-3 rounded-lg bg-red-100 text-red-800 border border-red-300">
+					{{ message }}
+				</div>
+			{% endfor %}
 			{% block body %}{% endblock %}
 		</main>
+			
 
 		{% for favori in app.flashes('favori_added') %}
 			<dialog id="favori-confirm-dialog">

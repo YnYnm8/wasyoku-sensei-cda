@@ -195,5 +195,41 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
         $this->assertNull($favorite);
          
     }
+       // Case 7: a number of people outside 1 to 10 is refused, with a message
+    public function testInvalidPersonCountIsRefusedWithMessage(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        // ② Act(実行)：人数の欄を 11 に書き換えて送る
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $form['person_count'] = 11;
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        // レシピのページに戻るはず
+        $this->assertResponseRedirects('/recipe/' . $recipe->getId());
+
+        // 移動先のページを開くと、エラーメッセージが出ているはず
+        $client->followRedirect();
+        $this->assertSelectorTextContains('[role="alert"]', 'entre 1 et 10');
+
+        // お気に入りは保存されていないはず
+        $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        $this->assertNull($favorite);
+    } 
      
 }

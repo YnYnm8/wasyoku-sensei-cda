@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\FavoriteRepository;
+use App\Entity\Favorite;
 use App\Repository\RecipeCondimentRepository;
 use App\Repository\RecipeIngredientRepository;
 use App\Repository\RecipeRepository;
@@ -232,9 +233,9 @@ final class ShoppingListController extends AbstractController
                     $recipeName = $ri->getRecipe()->getName();
 
                     // ★追加：このレシピの人数を決める
-                    // ブラウザから届いた値は書き換えられることがあるので、1〜20 の整数にそろえる
-                    $count = (int) ($personCounts[$recipeId] ?? 1);
-                    $count = max(1, min($count, 20));
+                                       // ブラウザから届いた値は書き換えられることがあるので、Favorite のルール（1〜10）の範囲にそろえる
+                    $count = (int) ($personCounts[$recipeId] ?? Favorite::MIN_PERSONS);
+                    $count = max(Favorite::MIN_PERSONS, min($count, Favorite::MAX_PERSONS));
 
                     // このレシピIDが、まだ $displayItems に登場していなければ、先に「箱」を作っておく。「からあげ」という引き出し自体が、まだ無ければ
                     if (!isset($displayItems[$recipeId])) {
@@ -260,7 +261,7 @@ final class ShoppingListController extends AbstractController
                     // ★追加：このレシピの人数を決める
                     // ブラウザから届いた値は書き換えられることがあるので、1〜20 の整数にそろえる
                     $count = (int) ($personCounts[$recipeId] ?? 1);
-                    $count = max(1, min($count, 20));
+                    $count = max(1, min($count, 10));
 
                     if (!isset($displayItems[$recipeId])) {
                         $displayItems[$recipeId] = [

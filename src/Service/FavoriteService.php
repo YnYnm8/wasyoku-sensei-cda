@@ -7,6 +7,7 @@ use App\Entity\Recipe;
 use App\Entity\User;
 use App\Repository\FavoriteRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
 /**
  * Business logic for favorites: add or remove a recipe for a user.
@@ -17,8 +18,7 @@ class FavoriteService
     public function __construct(
         private readonly FavoriteRepository $favoriteRepository,   // 読む（探す）
         private readonly EntityManagerInterface $entityManager,    // 書く（保存・削除）
-    ) {
-    }
+    ) {}
 
     /**
      * Adds a recipe to the user's favorites.
@@ -45,12 +45,15 @@ class FavoriteService
         $favorite->setRecipe($recipe);
         $favorite->setPerson($personCount);
 
-        $this->entityManager->persist($favorite);
-        $this->entityManager->flush();
-
+        try {
+            $this->entityManager->persist($favorite);
+            $this->entityManager->flush();
+        } catch (UniqueConstraintViolationException $exception) {
+            // 同時に来たリクエストで、データベースが重複を断った → ふつうの重複と同じく false を返す
+            return false;
+        }
         return true;
     }
-
     /**
      * Removes a recipe from the user's favorites.
      * Returns true if the favorite was removed, false if it did not exist.

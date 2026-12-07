@@ -129,7 +129,7 @@ class FavoriteServiceTest extends TestCase
 
     // Unit test 5: add() refuses a number of people outside 1 to 10
     #[DataProvider('invalidPersonCountProvider')]
-    public function testInvalidPersonCountProvider(int $personCount): void
+    public function testAddRefusesInvalidPersonCount(int $personCount): void
     {
         // ① Arrange(準備)
         $user = new User();

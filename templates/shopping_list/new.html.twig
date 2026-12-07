@@ -32,10 +32,10 @@
                    id にレシピIDを含めているのは、複数レシピが同じ画面に並ぶため、
                    JSがどのレシピのボタンか区別できるようにするため #}
                 <div class="flex items-center gap-3 bg-white rounded-2xl shadow p-3 my-4 w-fit">
-                    <button id="decrease-btn-{{ recipe.id }}" type="button" data-recipe-id="{{ recipe.id }}" class="w-10 h-10 rounded-full border border-washoku-beige flex items-center justify-center">−</button>
+                    <button id="decrease-btn-{{ recipe.id }}" type="button" data-recipe-id="{{ recipe.id }}" data-min-persons="{{ constant('App\\Entity\\Favorite::MIN_PERSONS') }}" class="w-10 h-10 rounded-full border border-washoku-beige flex items-center justify-center">−</button>
                     <span id="person-count-{{ recipe.id }}" class="text-xl w-8 text-center">{{ favorite.person }}</span>
                     <input type="hidden" name="person_count[{{ recipe.id }}]" id="person-count-input-{{ recipe.id }}" value="{{ favorite.person }}">
-                    <button id="increase-btn-{{ recipe.id }}" type="button" data-recipe-id="{{ recipe.id }}" class="btn-icon-round">＋</button>
+                    <button id="increase-btn-{{ recipe.id }}" type="button" data-recipe-id="{{ recipe.id }}"  data-max-persons="{{ constant('App\\Entity\\Favorite::MAX_PERSONS')}}" class="btn-icon-round">＋</button>
                 </div>
 
                 {# US6.1 CA3・CA4：材料は、レシピをまたいで合算せず、レシピごとに分けて表示する #}

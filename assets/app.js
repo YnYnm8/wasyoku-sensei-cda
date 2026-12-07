@@ -1,12 +1,13 @@
 import './stimulus_bootstrap.js';
 /*
- * Welcome to your app's main JavaScript file!
- *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
+* Welcome to your app's main JavaScript file!
+*
+* This file will be included onto the page via the importmap() Twig function,
+* which should already be in your base.html.twig.
 */
 import './styles/app.css';
 console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');
+
 
 // レシピ詳細ページ用：材料・調味料の人数調整（1レシピ分のみを想定した、最初のシンプルな版）
 document.addEventListener('DOMContentLoaded', function () {
@@ -19,6 +20,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!decreaseBtn || !increaseBtn) {
         return;
     }
+    const maxPersons = parseInt(increaseBtn.dataset.maxPersons, 10);
+    const minPersons = parseInt(decreaseBtn.dataset.minPersons, 10);
+
 
     let count = 1;
 
@@ -28,20 +32,21 @@ document.addEventListener('DOMContentLoaded', function () {
             el.textContent = (base * count).toFixed(1);
         });
         personCount.textContent = count;
-         // ★追加：お気に入り登録フォームの、隠しの入力欄にも人数を入れる
+        // ★追加：お気に入り登録フォームの、隠しの入力欄にも人数を入れる
         const personCountInput = document.getElementById('person-count-input');
         if (personCountInput) {
             personCountInput.value = count;
+        }
     }
-}
-
     increaseBtn.addEventListener('click', function () {
-        count++;
-        updateQuantities();
+        if (count < maxPersons) {
+            count++;
+            updateQuantities();
+        }
     });
 
     decreaseBtn.addEventListener('click', function () {
-        if (count > 1) {
+        if (count > minPersons) {
             count--;
             updateQuantities();
         }
@@ -68,13 +73,17 @@ function initShoppingListPersonCounters() {
         // 同じレシピIDを持つ「−」ボタンと、人数表示欄を、IDから探す
         const decreaseBtn = document.getElementById('decrease-btn-' + recipeId);
         const personCountSpan = document.getElementById('person-count-' + recipeId);
-             // ★追加1-a：手順2で Twig に作った、隠しの入力欄を探す
+        // ★追加1-a：手順2で Twig に作った、隠しの入力欄を探す
         const personCountInput = document.getElementById('person-count-input-' + recipeId);
 
         // 対応する要素が見つからなければ、何もしない（安全策）
         if (!decreaseBtn || !personCountSpan) {
             return;
         }
+        // ★ボタンから、人数の上限と下限を取り出す
+        const maxPersons = parseInt(increaseBtn.dataset.maxPersons, 10);
+        const minPersons = parseInt(decreaseBtn.dataset.minPersons, 10);
+
 
         // 画面に表示されている、現在の人数を初期値として読み取る
         // （Favorite.person の値が、Twig側で最初から表示されているので、そこから始める）
@@ -82,7 +91,7 @@ function initShoppingListPersonCounters() {
 
         function updateThisRecipe() {
             personCountSpan.textContent = count;
-             // ★追加1-b：隠しの入力欄にも、同じ人数を入れる
+            // ★追加1-b：隠しの入力欄にも、同じ人数を入れる
             // （これで「Valider ma liste」を押したとき、人数がサーバーに届く）
             if (personCountInput) {
                 personCountInput.value = count;
@@ -101,12 +110,14 @@ function initShoppingListPersonCounters() {
         }
 
         increaseBtn.addEventListener('click', function () {
-            count++;
-            updateThisRecipe();
+            if (count < maxPersons) {
+                count++;
+                updateThisRecipe();
+            }
         });
 
         decreaseBtn.addEventListener('click', function () {
-            if (count > 1) {
+            if (count > minPersons)  {
                 count--;
                 updateThisRecipe();
             }

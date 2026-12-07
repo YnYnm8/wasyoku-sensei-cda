@@ -10,7 +10,7 @@ use App\Service\FavoriteService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;   
 class FavoriteServiceTest extends TestCase
 {
     // Unit test 1: add() saves a new favorite when the recipe is not in favorites yet
@@ -129,7 +129,7 @@ class FavoriteServiceTest extends TestCase
 
     // Unit test 5: add() refuses a number of people outside 1 to 10
     #[DataProvider('invalidPersonCountProvider')]
-    public function testInvalidPersonCountProvider(int $personCount): void
+    public function testAddRefusesInvalidPersonCount(int $personCount): void
     {
         // ① Arrange(準備)
         $user = new User();
@@ -185,6 +185,32 @@ class FavoriteServiceTest extends TestCase
 
         // ③ Assert(検証)：保存されたので true が返るはず
         $this->assertTrue($result);
+    }
+
+    // Unit test 7: add() returns false when the database refuses a duplicate (concurrent requests)
+    public function testAddReturnsFalseWhenDatabaseRefusesDuplicate(): void
+    {
+        // ① Arrange(準備)
+        $user = new User();
+        $recipe = new Recipe();
+
+        // Stub：findOneBy() は「まだない」と答える（同時に来た2つのリクエストの、2つ目の状況）
+        $favoriteRepository = $this->createStub(FavoriteRepository::class);
+        $favoriteRepository->method('findOneBy')->willReturn(null);
+
+        // Mock：flush() が呼ばれたら、データベースが重複を止めた（例外）というふりをさせる
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->once())
+            ->method('flush')
+            ->willThrowException($this->createStub(UniqueConstraintViolationException::class));
+
+        $service = new FavoriteService($favoriteRepository, $entityManager);
+
+        // ② Act(実行)
+        $result = $service->add($user, $recipe, 3);
+
+        // ③ Assert(検証)：エラーにせず、ふつうの重複と同じく false が返るはず
+        $this->assertFalse($result);
     }
 
 }

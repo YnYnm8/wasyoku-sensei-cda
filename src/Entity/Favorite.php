@@ -7,6 +7,8 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: FavoriteRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_FAVORITE_USER_RECIPE', fields: ['user','recipe'])]
+
 class Favorite
 {
     // Business rule: number of people for a favorite (1 to 10)

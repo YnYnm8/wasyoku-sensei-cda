@@ -1,0 +1,53 @@
+name: PHPUnitTests
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:                 
+  workflow_dispatch:            
+
+permissions:
+  contents: read
+
+jobs:
+  PHPUnitTests:
+    name: Run PHPUnit
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      APP_ENV: test
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/app?serverVersion=8.0"
+    steps:
+      - name: Get the code              
+        uses: actions/checkout@v4    
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mongodb, pdo_mysql   
+          tools: composer                  
+
+      - name: Install dependencies
+        run: composer install
+
+      - name: Prepare the test database
+        run: php bin/console doctrine:migrations:migrate --no-interaction --env=test
+      
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit -c phpunit.dist.xml
+      
+  

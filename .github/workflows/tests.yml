@@ -46,7 +46,10 @@ jobs:
 
       - name: Prepare the test database
         run: php bin/console doctrine:migrations:migrate --no-interaction --env=test
-      
+
+      - name: Load the test data
+        run: php bin/console doctrine:fixtures:load --no-interaction --env=test
+        
       - name: Run PHPUnit
         run: vendor/bin/phpunit -c phpunit.dist.xml
       

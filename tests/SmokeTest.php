@@ -16,6 +16,6 @@ class SmokeTest extends TestCase
         $result = $a + $b;
 
         // Assert(検証)
-        $this->assertEquals(5, $result);
+        $this->assertEquals(6, $result);
     }
 }

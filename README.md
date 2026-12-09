@@ -1,4 +1,5 @@
 # wasyoku-sensei
+![Tests](https://github.com/YnYnm8/wasyoku-sensei-cda/actions/workflows/tests.yml/badge.svg?branch=dev)
 ## Procédure de déploiement
 
 ### Prérequis

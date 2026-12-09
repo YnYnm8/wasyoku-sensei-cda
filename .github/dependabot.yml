@@ -2,6 +2,8 @@
 # Dependabot checks these ecosystems every week and opens pull requests.
 # Note: JavaScript loaded with AssetMapper/importmap is not covered by Dependabot.
 # Add an "npm" entry when React is installed with npm.
+#
+# Why the groups below: see docs/decisions/003-dependabot-regroupement.md
 version: 2
 updates:
   # PHP libraries (composer.json / composer.lock)
@@ -13,9 +15,23 @@ updates:
     open-pull-requests-limit: 5
     target-branch: "dev"
     groups:
-      symfony:
+      # Small updates (minor x.Y.z and patch x.y.Z) of ALL PHP libraries
+      # are put together in ONE pull request per week.
+      # Major updates (X.y.z, e.g. 1.0 -> 2.0) are NOT in this group:
+      # they still arrive one by one, because they can break the code.
+      composer-mineures-et-correctifs:
+        applies-to: version-updates
         patterns:
-          - "symfony/*"
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      # Security fixes are grouped too, separately from the weekly updates,
+      # so that they stay visible and can be merged quickly.
+      composer-securite:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Docker base image (Dockerfile: FROM dunglas/frankenphp)
   - package-ecosystem: "docker"

@@ -3,7 +3,11 @@ services:
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
-      - "3306"
+      - "127.0.0.1:3307:3306"
+
+  mongodb:
+    ports:
+      - "127.0.0.1:27018:27017"
 ###< doctrine/doctrine-bundle ###
 
 ###> symfony/mailer ###

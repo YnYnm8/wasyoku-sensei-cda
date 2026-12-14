@@ -15,6 +15,8 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordC
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
 {
@@ -38,6 +40,7 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
                 new RememberMeBadge(),
             ]
         );
+
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
@@ -54,5 +57,16 @@ class LoginFormAuthenticator extends AbstractLoginFormAuthenticator
     protected function getLoginUrl(Request $request): string
     {
         return $this->urlGenerator->generate(self::LOGIN_ROUTE);
+    }
+
+        public function start(Request $request, ?AuthenticationException $authException = null): Response
+    {
+        // API へのリクエストなら、ログインページではなく 401 を JSON で返す
+        if (str_starts_with($request->getPathInfo(), '/api/')) {
+            return new JsonResponse(['error' => 'Authentification requise.'], 401);   // ①
+        }
+
+        // それ以外のページは、今までどおり（親のクラスの start()）ログインページへ移動させる
+        return parent::start($request, $authException);
     }
 }

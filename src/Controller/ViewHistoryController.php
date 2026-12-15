@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Repository\RecipeRepository;
 use App\Service\ActivityLogService;
+use Doctrine\ORM\EntityManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,5 +43,27 @@ class ViewHistoryController extends AbstractController
 
         // 6. 成功 → 201
         return $this->json(['status' => 'created'],201);                        
+    }
+   
+     #[Route('/api/history', name: 'api_history_show', methods: ['GET'])]
+    public function historyReference(ActivityLogService $activityLogService): JsonResponse
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        // 1. 記録係に、この人の最近の閲覧を探してもらう（新しい順、20件まで）
+        $logs = $activityLogService->findRecentRecipeViews($user->getId());
+
+        // 3. 記録を、JSON にしたい形に1つずつ直す（0個なら [] のまま）
+        $history = [];
+        foreach ($logs as $log) {
+            $history[] = [
+                'recipeId' => $log->getDetails()['recipeId'],
+                'viewedAt' => $log->getOccurredAt()->format(\DATE_ATOM),
+            ];
+        }
+
+        // 成功 → 200（中身が空でも 200）
+        return $this->json($history, 200);
     }
 }

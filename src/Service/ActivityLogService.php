@@ -25,4 +25,14 @@ class ActivityLogService
 
         return $activityLog;
     }
+      public function findRecentRecipeViews(int $userId, int $limit = 20): array
+    {
+        return $this->documentManager
+            ->getRepository(ActivityLog::class)
+            ->findBy(
+                ['type' => 'recipe_viewed', 'userId' => $userId],   // 見た記録で、この人のもの
+                ['occurredAt' => 'DESC'],                           // 新しい順
+                $limit                                              // 20件まで
+            );
+    }
 }

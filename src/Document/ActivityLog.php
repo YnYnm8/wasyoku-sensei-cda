@@ -10,8 +10,8 @@ class ActivityLog
     #[ODM\Id]
     private ?string $id = null;
 
-    #[ODM\Field(type: 'string')]            // ← ① 足した
-    private string $type;                   // ← ① 足した
+    #[ODM\Field(type: 'string')]            
+    private string $type;                  
 
     #[ODM\Field(type: 'int')]
     private int $userId;
@@ -20,7 +20,7 @@ class ActivityLog
     private \DateTimeInterface $occurredAt;
 
     #[ODM\Field(type: 'hash')]
-    private array $details = [];            // ← ② 1行に直した
+    private array $details = [];            
 
     public function getId(): ?string
     {

@@ -1,4 +1,5 @@
 .env.local
+/.env.*.local
 .env.local.save
 /var/
 /vendor/

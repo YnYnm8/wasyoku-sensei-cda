@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Récemment consultées{% endblock %}
+
+{% block body %}
+	<div class="px-6 pb-6">
+		<div class="flex items-center justify-between">
+			<h2 class="font-display text-xl">Récemment consultées</h2>
+			<span class="w-4 h-4 bg-washoku-red"></span>
+		</div>
+		<p class="text-xs text-gray-600 uppercase tracking-widest mt-1">最近見たレシピ</p>
+	</div>
+
+	{# 履歴がないときのメッセージ（最初は隠しておく。JavaScript が必要なときに見せる） #}
+	<p id="history-empty" class="hidden px-6 text-gray-600">
+		Vous n'avez encore consulté aucune recette.
+	</p>
+
+	{# ここに、JavaScript が API からもらった一覧を入れる #}
+	<div id="history-list" class="grid grid-cols-1 lg:grid-cols-3 gap-4 px-6"></div>
+{% endblock %}

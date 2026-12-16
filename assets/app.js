@@ -117,7 +117,7 @@ function initShoppingListPersonCounters() {
         });
 
         decreaseBtn.addEventListener('click', function () {
-            if (count > minPersons)  {
+            if (count > minPersons) {
                 count--;
                 updateThisRecipe();
             }
@@ -127,3 +127,71 @@ function initShoppingListPersonCounters() {
         updateThisRecipe();
     });
 }
+// ===== 最近見たレシピのページ（12.4）=====
+function initHistoryPage() {
+    // ① このページに一覧の入れ物がなければ、何もしない
+    const historyList = document.getElementById('history-list');
+    if (!historyList) {
+        return;
+    }
+
+    // ② API に GET を送る → ③ JSON を配列にする
+    fetch('/api/history')                                    // ← 空欄1：API の住所
+        .then((response) => response.json())
+        .then((history) => {
+            // ④ 空なら、メッセージを見せる
+            if (history.length === 0) {
+                document.getElementById('history-empty').classList.remove('hidden');
+                return;
+            }
+
+            // ⑤ 1件ずつ、カードを作って入れる
+            history.forEach((item) => {
+                const card = document.createElement('a');            // リンクのカード
+                card.href = '/recipe/' + item.recipeId;               // レシピのページへ
+                card.className = 'block bg-white rounded-2xl shadow-lg p-4';
+
+                if (item.photo) {                                     // 写真があれば
+                    const image = document.createElement('img');
+                    image.src = item.photo;
+                    image.alt = item.name;
+                    image.className = 'w-full h-48 object-cover rounded-lg';
+                    card.appendChild(image);
+                }
+
+                const title = document.createElement('h3');
+                title.className = 'font-display mt-2';
+                title.textContent = item.name;                        // ← 空欄2：名前の項目
+
+                const date = document.createElement('p');
+                date.className = 'text-xs text-gray-600';
+                date.textContent = 'Consultée le ' + new Date(item.viewedAt).toLocaleString('fr-FR');
+                card.appendChild(title);
+                card.appendChild(date);
+                historyList.appendChild(card);
+            });
+        });
+}
+document.addEventListener('DOMContentLoaded', initHistoryPage);
+document.addEventListener('turbo:load', initHistoryPage);
+// ===== レシピのページ：見たことを記録する（12.4）=====
+function recordRecipeView() {
+    // 記録の印がなければ（ログインしていない、またはレシピのページではない）、何もしない
+    const tracker = document.getElementById('recipe-view-tracker');
+    if (!tracker || tracker.dataset.sent) {
+        return;
+    }
+    tracker.dataset.sent = 'true';    // 同じページで2回送らないための印
+
+    fetch('/api/history', {
+        method: 'POST',                                        // ← 空欄1：送り方
+        headers: { 'Content-Type': 'application/json' },       // 「JSON を送ります」という知らせ
+        body: JSON.stringify({
+            recipeId: parseInt(tracker.dataset.recipeId, 10),     // ← 空欄2：Twig で渡した番号
+        }),
+    });
+}
+
+document.addEventListener('DOMContentLoaded', recordRecipeView);
+document.addEventListener('turbo:load', recordRecipeView);
+

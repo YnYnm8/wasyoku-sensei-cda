@@ -17,4 +17,5 @@ class LoginPageTest extends WebTestCase
         // // Assert(検証):ログインページが正常に表示される(成功の返事が返る)はず
         $this->assertResponseIsSuccessful('Login page should be accessible');
     }
+    
 }

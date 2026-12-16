@@ -123,6 +123,9 @@
 			</form>
 		{% endif %}
 	{% endif %}
-
+{# ログインしている人だけ、見たことを記録する（JavaScript が読む印） #}
+{% if app.user %}
+	<div id="recipe-view-tracker" data-recipe-id="{{ recipe.id }}" hidden></div>
+{% endif %}
 
 {% endblock %}

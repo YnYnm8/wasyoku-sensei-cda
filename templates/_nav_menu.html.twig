@@ -21,18 +21,21 @@
             Condiments
         </a>
 
-        {% if app.user %}
-            <a href="{{ path('app_favorite_index') }}"
-               class="block px-4 py-2 text-sm text-washoku-cream hover:bg-washoku-red/20 hover:text-washoku-red transition whitespace-nowrap">
-                Mes favoris
-            </a>
-        {% else %}
-            <a href="{{ path('app_login') }}"
-               class="block px-4 py-2 text-sm text-washoku-cream hover:bg-washoku-red/20 hover:text-washoku-red transition whitespace-nowrap">
-                Se connecter
-            </a>
-        {% endif %}
-
+       {% if app.user %}
+    <a href="{{ path('app_favorite_index') }}"
+       class="block px-4 py-2 text-sm text-washoku-cream hover:bg-washoku-red/20 hover:text-washoku-red transition whitespace-nowrap">
+        Mes favoris
+    </a>
+    <a href="{{ path('app_history_index') }}"
+       class="block px-4 py-2 text-sm text-washoku-cream hover:bg-washoku-red/20 hover:text-washoku-red transition whitespace-nowrap">
+        Récemment consultées
+    </a>
+{% else %}
+    <a href="{{ path('app_login') }}"
+       class="block px-4 py-2 text-sm text-washoku-cream hover:bg-washoku-red/20 hover:text-washoku-red transition whitespace-nowrap">
+        Se connecter
+    </a>
+{% endif %}
         {% if is_granted('ROLE_ADMIN') %}
             <div class="border-t border-washoku-beige/20 my-2"></div>
             <a href="{{ path('app_recipe_admin_index') }}"

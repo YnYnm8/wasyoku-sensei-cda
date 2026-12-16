@@ -25,11 +25,11 @@ class ViewHistoryController extends AbstractController
 
         // 2. recipeId がない、または数字でない → 400（③のテスト）
         if (!is_int($recipeId)) {
-            return $this->json(['error' => 'recipeId est obligatoire.'],400);   
+            return $this->json(['error' => 'recipeId est obligatoire.'], 400);
         }
 
         // 3. そのレシピがあるか探す。なければ 400（④のテスト）
-        $recipe = $recipeRepository->find($recipeId);                            
+        $recipe = $recipeRepository->find($recipeId);
         if (!$recipe) {
             return $this->json(['error' => 'Recette introuvable.'], 400);
         }
@@ -42,11 +42,11 @@ class ViewHistoryController extends AbstractController
         $activityLogService->log('recipe_viewed', $user->getId(), ['recipeId' => $recipe->getId()]);  // ③
 
         // 6. 成功 → 201
-        return $this->json(['status' => 'created'],201);                        
+        return $this->json(['status' => 'created'], 201);
     }
-   
-     #[Route('/api/history', name: 'api_history_show', methods: ['GET'])]
-    public function historyReference(ActivityLogService $activityLogService): JsonResponse
+
+    #[Route('/api/history', name: 'api_history_show', methods: ['GET'])]
+    public function historyReference(ActivityLogService $activityLogService, RecipeRepository $recipeRepository,): JsonResponse
     {
         /** @var User $user */
         $user = $this->getUser();
@@ -57,9 +57,15 @@ class ViewHistoryController extends AbstractController
         // 3. 記録を、JSON にしたい形に1つずつ直す（0個なら [] のまま）
         $history = [];
         foreach ($logs as $log) {
+            $recipe = $recipeRepository->find($log->getDetails()['recipeId']);
+            // 写真：レシピのメディアの、最初の1つ（なければ false）
+            $photo = $recipe->getMedia()->first();
             $history[] = [
                 'recipeId' => $log->getDetails()['recipeId'],
+                'name'     => $recipe->getName(),
+                'photo'    => $photo ? $photo->getUrl() : null,
                 'viewedAt' => $log->getOccurredAt()->format(\DATE_ATOM),
+               
             ];
         }
 

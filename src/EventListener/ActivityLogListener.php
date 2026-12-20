@@ -3,38 +3,27 @@
 namespace App\EventListener;
 
 use App\Event\FavoriteCreatedEvent;
-use App\Service\ActivityLogService;
-use Psr\Log\LoggerInterface;
+use App\Message\LogFavoriteCreated;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Enregistre dans l'historique (MongoDB) chaque favori créé.
+ * Quand un favori est créé, dépose un message pour l'enregistrer plus tard (asynchrone).
  */
 final class ActivityLogListener
 {
     public function __construct(
-        private readonly ActivityLogService $activityLogService,   // 記録する係（12.1）
-        private readonly LoggerInterface $logger,                  // エラーを書きとめる係
+        private readonly MessageBusInterface $bus,          
     ) {}
 
-    // この印で、Symfony が「FavoriteCreatedEvent が出たら、このメソッドを呼ぶ」と覚えてくれる
     #[AsEventListener]
     public function onFavoriteCreated(FavoriteCreatedEvent $event): void
     {
-        try {
-               $this->activityLogService->log(
-                'favorite_created',
-                $event->user->getId(),
-                [
-                    'recipeId'    => $event->recipe->getId(),
-                    'personCount' => $event->personCount,
-                ],
-            );
-        } catch (\Throwable $exception) {
-            // 記録に失敗しても、お気に入りの登録は止めない。エラーだけ書きとめる
-            $this->logger->error('Échec de l\'enregistrement de l\'historique (favori).', [
-                'exception' => $exception,
-            ]);
-        }
+        // 注文票を書いて、運ぶ係にわたすだけ。すぐ終わる
+        $this->bus->dispatch(new LogFavoriteCreated(   
+            $event->user->getId(),
+            $event->recipe->getId(),                
+            $event->personCount,
+        ));
     }
 }

@@ -7,6 +7,8 @@ use App\Entity\Favorite;
 use App\Entity\Recipe;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Document\ActivityLog;
+use Doctrine\ODM\MongoDB\DocumentManager;
 
 class FavoriteControllerTest extends WebTestCase
 {
@@ -231,5 +233,47 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
         $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
         $this->assertNull($favorite);
     } 
-     
+         // Case 7 (13.3): adding a favorite creates a favorite_created log in MongoDB
+    public function testAddingFavoriteCreatesActivityLog(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $documentManager = static::getContainer()->get(DocumentManager::class);      
+
+        // MongoDB の記録を空にする（前のテストの記録が残らないように）
+        $documentManager->getDocumentCollection(ActivityLog::class)->deleteMany([]);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // 前のテストのお気に入りが残っていたら消す
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        // ② Act(実行)：3人分でお気に入りに追加する（Case 2 と同じ）
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $form['person_count'] = 3;
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        $this->assertResponseRedirects('/recipe');
+
+        // MongoDB に、このユーザーの記録が1件あるはず
+        $logs = $documentManager->getRepository(ActivityLog::class)->findBy([
+            'type'   => 'favorite_created',                                               
+            'userId' => $user->getId(),
+        ]);
+        $this->assertCount(1, $logs);                                         
+        $this->assertSame(
+            ['recipeId' => $recipe->getId(), 'personCount' => 3],             
+            $logs[0]->getDetails()
+        );
+    }
 }

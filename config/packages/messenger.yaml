@@ -25,3 +25,9 @@ framework:
 
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
+when@test:
+    framework:
+        messenger:
+            transports:
+                # テストのときだけ、async の棚を「その場ですぐ処理する」ものにすりかえる
+                async: 'sync://'

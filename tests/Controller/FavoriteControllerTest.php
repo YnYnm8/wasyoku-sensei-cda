@@ -276,4 +276,22 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
             $logs[0]->getDetails()
         );
     }
+      // Case 8 (14.1): the recipe page shows the number of favorites
+    public function testRecipePageShowsFavoriteCount(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // 期待する数：MySQL で数えた、このレシピのお気に入りの数
+        $expected = $entityManager->getRepository(Favorite::class)->count(['recipe' => $recipe]);   // ← 空欄1
+
+        // ② Act(実行)：レシピのページを開く（ログインしなくても見られる）
+        $client->request('GET', '/recipe/' . $recipe->getId());
+
+        // ③ Assert(検証)：id="favorite-count" の中に、その数が出ているはず
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('#favorite-count', (string) $expected);   // ← 空欄2
+    }   
 }

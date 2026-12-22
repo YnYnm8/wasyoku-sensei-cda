@@ -107,6 +107,7 @@
 			{% endfor %}
 		</div>
 	</div>
+					<p class="text-lg">♥ <span id="favorite-count">{{ favoriteCount }}</span></p>
 
 	{% if app.user %}
 		{% if recipe.id in favoriteRecipeIds %}

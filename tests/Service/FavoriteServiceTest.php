@@ -326,4 +326,5 @@ class FavoriteServiceTest extends TestCase
         // ③ Assert(検証)
         $this->assertFalse($result);
     }
+   
 }

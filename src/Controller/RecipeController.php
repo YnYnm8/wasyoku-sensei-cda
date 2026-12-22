@@ -171,10 +171,13 @@ final class RecipeController extends AbstractController
                 $favoriteRecipeIds[] = $favorite->getRecipe()->getId();
             }
         }
-        return $this->render('recipe/show.html.twig', [
+                return $this->render('recipe/show.html.twig', [
             'recipe' => $recipe,
             'favoriteRecipeIds' => $favoriteRecipeIds,
+            // ♥ の数：このレシピのお気に入りの行を数える
+            'favoriteCount' => $favoriteRepository->count(['recipe' => $recipe]),   // ← 空欄1
         ]);
+    
     }
 
     // US1.3（暗黙のDelete要件）：ROLE_ADMINのみアクセス可能

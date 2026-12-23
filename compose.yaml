@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./:/app
+      - ./docker/frankenphp/Caddyfile:/etc/caddy/Caddyfile:ro 
     ports:
       - "8080:80"
     depends_on:
@@ -17,7 +18,12 @@ services:
       MONGODB_URI: "mongodb://${MONGO_USER:-app}:${MONGO_PASSWORD:-!ChangeMe!}@mongodb:27017"
       MONGODB_DB: "${MONGO_DATABASE:-wasyoku}"
       SERVER_NAME: ":80"
-
+      
+      # Mercure のハブの鍵（.env の MERCURE_JWT_SECRET と同じ値を使う）
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_PUBLISHER_JWT_ALG: HS256             
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_SUBSCRIBER_JWT_ALG: HS256
 ###> doctrine/doctrine-bundle ###
   database:
     image: mysql:${MYSQL_VERSION:-8.0}

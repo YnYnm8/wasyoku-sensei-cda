@@ -136,7 +136,7 @@ function initHistoryPage() {
     }
 
     // ② API に GET を送る → ③ JSON を配列にする
-    fetch('/api/history')                                    // ← 空欄1：API の住所
+    fetch('/api/history')                                    
         .then((response) => response.json())
         .then((history) => {
             // ④ 空なら、メッセージを見せる
@@ -161,7 +161,7 @@ function initHistoryPage() {
 
                 const title = document.createElement('h3');
                 title.className = 'font-display mt-2';
-                title.textContent = item.name;                        // ← 空欄2：名前の項目
+                title.textContent = item.name;                       
 
                 const date = document.createElement('p');
                 date.className = 'text-xs text-gray-600';
@@ -174,6 +174,8 @@ function initHistoryPage() {
 }
 document.addEventListener('DOMContentLoaded', initHistoryPage);
 document.addEventListener('turbo:load', initHistoryPage);
+
+
 // ===== レシピのページ：見たことを記録する（12.4）=====
 function recordRecipeView() {
     // 記録の印がなければ（ログインしていない、またはレシピのページではない）、何もしない
@@ -184,10 +186,10 @@ function recordRecipeView() {
     tracker.dataset.sent = 'true';    // 同じページで2回送らないための印
 
     fetch('/api/history', {
-        method: 'POST',                                        // ← 空欄1：送り方
+        method: 'POST',                                      
         headers: { 'Content-Type': 'application/json' },       // 「JSON を送ります」という知らせ
         body: JSON.stringify({
-            recipeId: parseInt(tracker.dataset.recipeId, 10),     // ← 空欄2：Twig で渡した番号
+            recipeId: parseInt(tracker.dataset.recipeId, 10),     
         }),
     });
 }
@@ -195,3 +197,23 @@ function recordRecipeView() {
 document.addEventListener('DOMContentLoaded', recordRecipeView);
 document.addEventListener('turbo:load', recordRecipeView);
 
+// ===== レシピのページ：♥ の数をリアルタイムで書きかえる（14.4）=====
+function listenFavoriteCount() {
+    const counter = document.getElementById('favorite-count');
+    if (!counter || counter.dataset.listening) {
+        return;
+    }
+    counter.dataset.listening = 'true';     // 同じページで2回つながないための印
+
+    // ハブにつないで、待つ（こちらからは聞きに行かない）
+    const eventSource = new EventSource(counter.dataset.mercureUrl);  
+
+    // お知らせが届いたら
+    eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);     // '{"count":5}'（文字）→ { count: 5 }
+        counter.textContent = data.count;      
+    };
+}
+
+document.addEventListener('DOMContentLoaded', listenFavoriteCount);
+document.addEventListener('turbo:load', listenFavoriteCount);

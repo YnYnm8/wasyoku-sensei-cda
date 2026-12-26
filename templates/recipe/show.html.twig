@@ -107,8 +107,8 @@
 			{% endfor %}
 		</div>
 	</div>
-					<p class="text-lg">♥ <span id="favorite-count">{{ favoriteCount }}</span></p>
-
+<p class="text-lg">♥ <span id="favorite-count"
+	data-mercure-url="{{ mercure('/recipes/' ~ recipe.id ~ '/favorites') }}">{{ favoriteCount }}</span></p>
 	{% if app.user %}
 		{% if recipe.id in favoriteRecipeIds %}
 			<form method="post" action="{{ path('app_favorite_remove', {id: recipe.id}) }}">

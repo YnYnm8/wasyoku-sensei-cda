@@ -9,6 +9,8 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Document\ActivityLog;
 use Doctrine\ODM\MongoDB\DocumentManager;
+use App\Tests\Double\SpyHub;
+use Symfony\Component\Mercure\HubInterface;
 
 class FavoriteControllerTest extends WebTestCase
 {
@@ -127,8 +129,8 @@ class FavoriteControllerTest extends WebTestCase
         $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
         $this->assertNull($favorite);
     }
-public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void   
- {
+    public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void
+    {
         // ① Arrange(準備)
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -147,7 +149,7 @@ public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void
         // john でログインした状態にする
         $client->loginUser($user);
 
-               // ② Act(実行): 同じフォームを2回送る（古いタブで、もう一度ボタンを押したのと同じ）
+        // ② Act(実行): 同じフォームを2回送る（古いタブで、もう一度ボタンを押したのと同じ）
         $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
         $form = $crawler->selectButton('Ajouter aux favoris')->form();
         $client->submit($form);
@@ -161,7 +163,7 @@ public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void
         $count = $entityManager->getRepository(Favorite::class)->count(['user' => $user, 'recipe' => $recipe]);
         $this->assertSame(1, $count);
 
-         // ③ Assert(検証)
+        // ③ Assert(検証)
         // 2回目のあとも、レシピの一覧に移動するはず
         $this->assertResponseRedirects('/recipe');
 
@@ -169,7 +171,8 @@ public function testAddingSameRecipeTwiceDoesNotCreateDuplicate(): void
         $count = $entityManager->getRepository(Favorite::class)->count(['user' => $user, 'recipe' => $recipe]);
         $this->assertSame(1, $count);
     }
-public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
+    public function testInvalidCsrfTokenDoesNotAddFavorite(): void
+    {
         // ① Arrange(準備)
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
@@ -189,15 +192,14 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
         $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
         $form = $crawler->selectButton('Ajouter aux favoris')->form();
         $form['_token'] = 'invalid-token';   // 正しくない CSRF トークンに書き換える（外部からの不正なリクエストのかわり）       
-        $client->submit($form); 
+        $client->submit($form);
         // ③ Assert(検証)
         $this->assertResponseRedirects('/recipe');
 
         $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
         $this->assertNull($favorite);
-         
     }
-       // Case 7: a number of people outside 1 to 10 is refused, with a message
+    // Case 7: a number of people outside 1 to 10 is refused, with a message
     public function testInvalidPersonCountIsRefusedWithMessage(): void
     {
         // ① Arrange(準備)
@@ -232,14 +234,14 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
         // お気に入りは保存されていないはず
         $favorite = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
         $this->assertNull($favorite);
-    } 
-         // Case 7 (13.3): adding a favorite creates a favorite_created log in MongoDB
+    }
+    // Case 7 (13.3): adding a favorite creates a favorite_created log in MongoDB
     public function testAddingFavoriteCreatesActivityLog(): void
     {
         // ① Arrange(準備)
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
-        $documentManager = static::getContainer()->get(DocumentManager::class);      
+        $documentManager = static::getContainer()->get(DocumentManager::class);
 
         // MongoDB の記録を空にする（前のテストの記録が残らないように）
         $documentManager->getDocumentCollection(ActivityLog::class)->deleteMany([]);
@@ -267,16 +269,16 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
 
         // MongoDB に、このユーザーの記録が1件あるはず
         $logs = $documentManager->getRepository(ActivityLog::class)->findBy([
-            'type'   => 'favorite_created',                                               
+            'type'   => 'favorite_created',
             'userId' => $user->getId(),
         ]);
-        $this->assertCount(1, $logs);                                         
+        $this->assertCount(1, $logs);
         $this->assertSame(
-            ['recipeId' => $recipe->getId(), 'personCount' => 3],             
+            ['recipeId' => $recipe->getId(), 'personCount' => 3],
             $logs[0]->getDetails()
         );
     }
-      // Case 8 (14.1): the recipe page shows the number of favorites
+    // Case 8 (14.1): the recipe page shows the number of favorites
     public function testRecipePageShowsFavoriteCount(): void
     {
         // ① Arrange(準備)
@@ -292,6 +294,45 @@ public function testInvalidCsrfTokenDoesNotAddFavorite(): void    {
 
         // ③ Assert(検証)：id="favorite-count" の中に、その数が出ているはず
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('#favorite-count', (string) $expected);   // ← 空欄2
-    }   
+        $this->assertSelectorTextContains('#favorite-count', (string) $expected);
+    }
+
+    // Case 9 (14.5): adding a favorite publishes the new count on Mercure
+    public function testAddingFavoritePublishesFavoriteCount(): void
+    {
+        // ① Arrange(準備)
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'john@example.com']);
+        $recipe = $entityManager->getRepository(Recipe::class)->findOneBy([]);
+
+        // 前のテストのお気に入りが残っていたら消す
+        $existing = $entityManager->getRepository(Favorite::class)->findOneBy(['user' => $user, 'recipe' => $recipe]);
+        if ($existing) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $client->loginUser($user);
+
+        SpyHub::$published = [];   // ← 足す：前のテストの封筒を消しておく
+
+        // ② Act(実行)：お気に入りに追加する
+        $crawler = $client->request('GET', '/recipe/' . $recipe->getId());
+        $form = $crawler->selectButton('Ajouter aux favoris')->form();
+        $client->submit($form);
+
+        // ③ Assert(検証)
+        $this->assertResponseRedirects('/recipe');
+
+        // 期待する数：MySQL で数えた、このレシピのお気に入りの数
+        $expected = $entityManager->getRepository(Favorite::class)->count(['recipe' => $recipe]);
+
+        // Spy のメモ帳（壁）を見る
+        $this->assertCount(1, SpyHub::$published);
+        $update = SpyHub::$published[0];
+        $this->assertSame(['/recipes/' . $recipe->getId() . '/favorites'], $update->getTopics());
+        $this->assertSame(json_encode(['count' => $expected]), $update->getData());    
+    }
 }

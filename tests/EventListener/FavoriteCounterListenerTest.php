@@ -25,7 +25,7 @@ class FavoriteCounterListenerTest extends TestCase
 
         // Stub：数える係は「5」と答える
         $favoriteRepository = $this->createStub(FavoriteRepository::class);
-        $favoriteRepository->method('count')->willReturn(5);              // ← 空欄1
+        $favoriteRepository->method('count')->willReturn(5);              
 
         // Mock：ハブ。publish() が1回呼ばれて、中身が正しいか調べる
         $hub = $this->createMock(HubInterface::class);
@@ -33,7 +33,7 @@ class FavoriteCounterListenerTest extends TestCase
             ->method('publish')
             ->with($this->callback(function (Update $update): bool {
                 $this->assertSame(['/recipes/12/favorites'], $update->getTopics());
-                $this->assertSame('{"count":5}', $update->getData());      // ← 空欄2
+                $this->assertSame('{"count":5}', $update->getData());      
                 return true;
             }))
             ->willReturn('id');   // publish() は「お知らせの番号」を返す約束なので、何か返させる
@@ -58,13 +58,13 @@ class FavoriteCounterListenerTest extends TestCase
 
         // Stub：ハブは、publish() を呼ばれたら失敗する（ハブが止まっている、というふり）
         $hub = $this->createStub(HubInterface::class);
-        $hub->method('publish')                                               // ← 空欄1
+        $hub->method('publish')                                               
             ->willThrowException(new \RuntimeException('Hub Mercure indisponible'));
 
         // Mock：エラーが1回書きとめられることを確かめる
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())                                   // ← 空欄2：何回？
-            ->method('error');                                              // ← 空欄3：Listener の catch の中を見る
+        $logger->expects($this->once())                                   
+            ->method('error');                                             
 
         $listener = new FavoriteCounterListener($hub, $favoriteRepository, $logger);
 
